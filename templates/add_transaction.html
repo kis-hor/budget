@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Add Transaction - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-plus"></i> Add Transaction</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('transactions') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Transactions
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Details</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="date" class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="date" name="date" 
+                                   value="{{ request.form.date or datetime.now().strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="bank_wallet" class="form-label">Bank/Wallet <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="bank_wallet" name="bank_wallet" 
+                                   value="{{ request.form.bank_wallet or '' }}" 
+                                   placeholder="e.g., Chase Bank, Cash, PayPal" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="category" name="category" 
+                                   value="{{ request.form.category or '' }}" 
+                                   placeholder="e.g., Food, Transportation, Salary" 
+                                   list="category-suggestions" required>
+                            <datalist id="category-suggestions">
+                                <option value="Food & Dining">
+                                <option value="Transportation">
+                                <option value="Shopping">
+                                <option value="Entertainment">
+                                <option value="Bills & Utilities">
+                                <option value="Healthcare">
+                                <option value="Education">
+                                <option value="Salary">
+                                <option value="Freelance">
+                                <option value="Investment">
+                                <option value="Gift">
+                                <option value="Other">
+                            </datalist>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="payment_type" class="form-label">Payment Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="payment_type" name="payment_type" required>
+                                <option value="">Select Payment Type</option>
+                                <option value="credit" {% if request.form.payment_type == 'credit' %}selected{% endif %}>Credit (Income)</option>
+                                <option value="debit" {% if request.form.payment_type == 'debit' %}selected{% endif %}>Debit (Expense)</option>
+                                <option value="debt" {% if request.form.payment_type == 'debt' %}selected{% endif %}>Debt</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="particulars" class="form-label">Particulars <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="particulars" name="particulars" 
+                               value="{{ request.form.particulars or '' }}" 
+                               placeholder="Brief description of the transaction" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="amount" class="form-label">Amount <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="amount" name="amount" 
+                                       value="{{ request.form.amount or '' }}" 
+                                       step="0.01" min="0" placeholder="0.00" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Running Balance</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control" id="balance_preview" 
+                                       placeholder="Will be calculated automatically" readonly>
+                            </div>
+                            <small class="form-text text-muted">
+                                Balance will be calculated based on the current balance and transaction type.
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-info-circle"></i> Running Balance Explanation:</h6>
+                                <ul class="mb-0">
+                                    <li><strong>Credit (Income):</strong> Adds to your balance</li>
+                                    <li><strong>Debit (Expense):</strong> Subtracts from your balance</li>
+                                    <li><strong>Debt:</strong> Subtracts from your balance (money owed)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('transactions') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Add Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Calculate balance preview
+function updateBalancePreview() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const paymentType = document.getElementById('payment_type').value;
+    
+    // You would typically fetch current balance from server
+    // For now, we'll show the calculation logic
+    const balancePreview = document.getElementById('balance_preview');
+    
+    if (amount > 0 && paymentType) {
+        let prefix = '';
+        if (paymentType === 'credit') {
+            prefix = 'Current + ';
+        } else {
+            prefix = 'Current - ';
+        }
+        balancePreview.value = prefix + amount.toFixed(2);
+    } else {
+        balancePreview.value = '';
+    }
+}
+
+document.getElementById('amount').addEventListener('input', updateBalancePreview);
+document.getElementById('payment_type').addEventListener('change', updateBalancePreview);
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const amount = parseFloat(document.getElementById('amount').value);
+    if (amount <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid amount greater than 0');
+        return false;
+    }
+});
+</script>
+{% endblock %}
